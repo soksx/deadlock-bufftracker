@@ -1,8 +1,8 @@
-// Buff Tracker: lists the permanent buffs collected this match while Extra Info (Alt) is held.
+// Buff Tracker, display half: lists the buffs counted by bufftracker_counter.js while Extra Info (Alt) is held.
+// The stat panel this runs in can be deleted and made again at any time, so it keeps no totals of its own.
 "use strict";
 
-const DEBUG = false;
-const TAG = "[BuffTracker]";
+const TOTALS_ATTRIBUTE = "BuffTrackerTotals";
 // Permanent buff types from statues, urn, mid-boss and Violet's sketches. Only these are counted.
 const GROUPS = [
     {
@@ -35,19 +35,10 @@ const GROUPS = [
         ]
     }
 ];
-const lastSeen = new Map();
-const totals = new Map();
 const GAP = 8;
+let totals = new Map();
+let lastTotals = "";
 let lastMargin = "";
-let inHideout = null;
-
-$.Msg(TAG + " loaded");
-
-function debug(message) {
-    if (DEBUG) {
-        $.Msg(TAG + " " + message);
-    }
-}
 
 function findRoot() {
     let panel = $.GetContextPanel();
@@ -55,33 +46,6 @@ function findRoot() {
         panel = panel.GetParent();
     }
     return panel;
-}
-
-function clean(text) {
-    return text.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
-}
-
-function parseBuff(text) {
-    const match = /^\+([\d.,]+)\s*(%|m)?\s+(.+)$/.exec(text);
-    if (!match) {
-        return null;
-    }
-    return {
-        value: parseFloat(match[1].replace(",", ".")),
-        unit: match[2] || "",
-        name: match[3]
-    };
-}
-
-function isTracked(name) {
-    return GROUPS.some(group => group.stats.some(key => $.Localize(key) === name));
-}
-
-function addBuff(buff) {
-    const entry = totals.get(buff.name) || { count: 0, sum: 0, unit: buff.unit };
-    entry.count += 1;
-    entry.sum += buff.value;
-    totals.set(buff.name, entry);
 }
 
 function formatRow(name, entry) {
@@ -104,13 +68,13 @@ function render() {
     }
     list.RemoveAndDeleteChildren();
     for (const group of GROUPS) {
-        const names = group.stats.map(key => $.Localize(key)).filter(name => totals.has(name));
-        if (names.length === 0) {
+        const stats = group.stats.filter(key => totals.has(key));
+        if (stats.length === 0) {
             continue;
         }
         addLabel(list, ["BuffGroupTitle", group.cssClass], $.Localize(group.title));
-        for (const name of names) {
-            addLabel(list, ["BuffRow"], formatRow(name, totals.get(name)));
+        for (const key of stats) {
+            addLabel(list, ["BuffRow"], formatRow($.Localize(key), totals.get(key)));
         }
     }
 }
@@ -136,7 +100,8 @@ function updatePosition() {
     const context = $.GetContextPanel();
     const tracker = context.FindChildTraverse("BuffTracker");
     const statList = context.FindChildTraverse("StatList");
-    if (!tracker || !statList) {
+    // Without the stat rows (HUD++ can hide them) the margin from the style sheet stays.
+    if (!tracker || !statList || !(statList.actuallayoutheight > 0)) {
         return;
     }
     const scale = statList.actualuiscale_y;
@@ -152,50 +117,20 @@ function updatePosition() {
     }
 }
 
-function isInHideout(root) {
-    const panels = [root, root.FindChildTraverse("Hud")];
-    return panels.some(panel => panel && (panel.BHasClass("connectedToHideout") || panel.BHasClass("InHideout")));
-}
-
-function checkMatchChange(root) {
-    const now = isInHideout(root);
-    if (inHideout !== null && now !== inHideout) {
-        totals.clear();
+function updateTotals() {
+    const messages = findRoot().FindChildTraverse("ModifierMessages");
+    const json = messages ? messages.GetAttributeString(TOTALS_ATTRIBUTE, "") : "";
+    if (json !== lastTotals) {
+        lastTotals = json;
+        totals = new Map(json ? JSON.parse(json) : []);
         render();
-        debug("reset: " + (now ? "entered hideout" : "left hideout"));
     }
-    inHideout = now;
 }
 
-function scan() {
+function update() {
+    $.Schedule(0.1, update);
     updatePosition();
-    const root = findRoot();
-    checkMatchChange(root);
-    const messages = root.FindChildTraverse("ModifierMessages");
-    if (messages) {
-        const containers = messages.Children();
-        for (let i = 0; i < containers.length; i++) {
-            const container = containers[i];
-            const label = container.FindChildTraverse("MessageLabel");
-            const text = label ? clean(label.text) : "";
-            const showing = container.BHasClass("ShowingModifierMessage");
-            const prev = lastSeen.get(container) || { showing: false, text: "" };
-            lastSeen.set(container, { showing: showing, text: text });
-            if (!showing || (prev.showing && prev.text === text)) {
-                continue;
-            }
-            const isBuff = container.BHasClass("IsBuff");
-            const noAbilityImage = container.BHasClass("NoAbilityImage");
-            const buff = isBuff && noAbilityImage ? parseBuff(text) : null;
-            const counted = buff !== null && isTracked(buff.name);
-            if (counted) {
-                addBuff(buff);
-                render();
-            }
-            debug("#" + i + " " + (counted ? "counted" : "ignored") + ": " + text + " [buff: " + isBuff + ", noAbilityImage: " + noAbilityImage + "]");
-        }
-    }
-    $.Schedule(0.1, scan);
+    updateTotals();
 }
 
-scan();
+update();
