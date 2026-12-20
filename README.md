@@ -19,7 +19,7 @@ The list sits above the stat rows in the bottom left, grouped like Valve's stat 
 
 **Manual:**
 
-1. Build `hud_bufftracker.vpk` [from source](#building-from-source). The original project's downloads do not contain the changes of this fork.
+1. Open the newest successful run of the [Build workflow](../../actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess), download the `hud_bufftracker` artifact (needs a GitHub login) and unzip it to get `hud_bufftracker.vpk`, or build it [from source](#building-from-source). The original project's downloads do not contain the changes of this fork.
 2. Rename it to the next free number, e.g. `pak05_dir.vpk` if `pak01`–`pak04` exist. Numbers must not have gaps.
 3. Put it into `Deadlock/game/citadel/addons/`.
 4. Make sure `game/citadel/gameinfo.gi` contains `Game citadel/addons` above `Game citadel`.
@@ -33,6 +33,8 @@ The mod replaces `panorama/layout/citadel_hud_active_player_stats.xml` and `pano
 Deadlock updates that change the stat panel or the buff messages may require an update of this mod.
 
 ## Building from source
+
+Every push to `main` builds the mod with GitHub Actions. To build it yourself:
 
 Requires [modlock](https://github.com/paralin/modlock).
 

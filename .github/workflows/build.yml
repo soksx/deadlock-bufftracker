@@ -1,0 +1,41 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # To update modlock, change both values. The checksum is listed with each modlock release.
+  MODLOCK_VERSION: v0.1.154
+  MODLOCK_SHA256: d9d6dfba1320d9330a4c4c59c11e0f278c484ba07cb84f9bc44174c30e71a951
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download modlock
+        run: |
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/modlock" \
+            "https://github.com/paralin/modlock/releases/download/$MODLOCK_VERSION/modlock-linux-amd64"
+          echo "$MODLOCK_SHA256  $RUNNER_TEMP/modlock" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/modlock"
+
+      - name: Build the VPK
+        run: |
+          "$RUNNER_TEMP/modlock" panorama compile -o hud_bufftracker.vpk bufftracker
+          "$RUNNER_TEMP/modlock" vpk list hud_bufftracker.vpk
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hud_bufftracker
+          path: hud_bufftracker.vpk
+          if-no-files-found: error
