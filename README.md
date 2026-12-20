@@ -19,7 +19,7 @@ The list sits above the stat rows in the bottom left, grouped like Valve's stat 
 
 **Manual:**
 
-1. Open the newest successful run of the [Build workflow](../../actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess), download the `hud_bufftracker` artifact (needs a GitHub login) and unzip it to get `hud_bufftracker.vpk`, or build it [from source](#building-from-source). The original project's downloads do not contain the changes of this fork.
+1. Download `hud_bufftracker.vpk` from the [latest release](../../releases/latest), or build it [from source](#building-from-source). The original project's downloads do not contain the changes of this fork.
 2. Rename it to the next free number, e.g. `pak05_dir.vpk` if `pak01`–`pak04` exist. Numbers must not have gaps.
 3. Put it into `Deadlock/game/citadel/addons/`.
 4. Make sure `game/citadel/gameinfo.gi` contains `Game citadel/addons` above `Game citadel`.
@@ -34,7 +34,7 @@ Deadlock updates that change the stat panel or the buff messages may require an 
 
 ## Building from source
 
-Every push to `main` builds the mod with GitHub Actions. To build it yourself:
+To build the mod yourself:
 
 Requires [modlock](https://github.com/paralin/modlock).
 
@@ -43,6 +43,15 @@ modlock panorama compile -o hud_bufftracker.vpk bufftracker
 ```
 
 To see what the mod counts, set `DEBUG` to `true` at the top of `bufftracker/panorama/scripts/bufftracker_counter.js` and rebuild. The console then logs every buff message with `[BuffTracker]`.
+
+## Releases
+
+Every push to `main` builds the mod with GitHub Actions. If something in `bufftracker/` changed since the last release, the build is published as a new version:
+
+- The last number goes up by default, e.g. `v1.1.0` to `v1.1.1`.
+- `[minor]` or `[major]` in a commit message raises the second or the first number instead.
+
+To release by hand, start the [workflow](../../actions/workflows/build.yml) with *Run workflow* and choose which number to raise.
 
 ## Known limitations
 
